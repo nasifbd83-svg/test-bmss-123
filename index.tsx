@@ -4,11 +4,17 @@ import { createRoot } from 'react-dom/client';
 import { 
   Search, Phone, ShieldAlert, Heart, Activity, 
   Flame, Ambulance, Zap, Wrench, Info, Image as ImageIcon,
-  User, Facebook, ExternalLink, ChevronRight, MessageCircle, X, Send, Users
+  User, Facebook, ExternalLink, ChevronRight, MessageCircle, X, Send, Users, MapPin
 } from 'lucide-react';
 import { GoogleGenAI } from "@google/genai";
 
 // --- Types & Data ---
+
+interface UserProfile {
+  name: string;
+  phone: string;
+  address: string;
+}
 
 interface Contact {
   id: string;
@@ -47,6 +53,84 @@ const CATEGORIES = [
 
 // --- Components ---
 
+const LoginScreen = ({ onLogin }: { onLogin: (user: UserProfile) => void }) => {
+  const [formData, setFormData] = useState({ name: '', phone: '', address: '' });
+  const [error, setError] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name || !formData.phone || !formData.address) {
+      setError('দয়া করে সব ঘর পূরণ করুন');
+      return;
+    }
+    onLogin(formData);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-white flex items-center justify-center p-6">
+      <div className="w-full max-w-md bg-white rounded-[40px] shadow-2xl overflow-hidden border border-emerald-100 animate-in fade-in zoom-in duration-500">
+        <div className="bg-emerald-900 p-8 text-center text-white relative">
+          <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 w-12 h-12 bg-white rounded-full flex items-center justify-center text-emerald-900 shadow-lg border-4 border-emerald-900">
+            <User size={24} />
+          </div>
+          <h1 className="text-2xl font-bold mt-2">BMSS হেল্পলাইনে স্বাগতম</h1>
+          <p className="text-emerald-300 text-sm mt-1">শুরু করতে আপনার তথ্য দিন</p>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="p-10 pt-12 space-y-6">
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-emerald-900 flex items-center gap-2 px-1">
+              <User size={16} className="text-emerald-600" /> নাম
+            </label>
+            <input 
+              type="text"
+              value={formData.name}
+              onChange={e => setFormData({...formData, name: e.target.value})}
+              placeholder="আপনার পুরো নাম লিখুন"
+              className="w-full bg-emerald-50 border-none rounded-2xl py-4 px-5 text-emerald-900 placeholder-emerald-300 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-emerald-900 flex items-center gap-2 px-1">
+              <Phone size={16} className="text-emerald-600" /> ফোন নাম্বার
+            </label>
+            <input 
+              type="tel"
+              value={formData.phone}
+              onChange={e => setFormData({...formData, phone: e.target.value})}
+              placeholder="০১৭XXXXXXXX"
+              className="w-full bg-emerald-50 border-none rounded-2xl py-4 px-5 text-emerald-900 placeholder-emerald-300 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-emerald-900 flex items-center gap-2 px-1">
+              <MapPin size={16} className="text-emerald-600" /> ঠিকানা
+            </label>
+            <input 
+              type="text"
+              value={formData.address}
+              onChange={e => setFormData({...formData, address: e.target.value})}
+              placeholder="গ্রাম বা এলাকার নাম"
+              className="w-full bg-emerald-50 border-none rounded-2xl py-4 px-5 text-emerald-900 placeholder-emerald-300 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            />
+          </div>
+
+          {error && <p className="text-red-500 text-sm text-center font-medium">{error}</p>}
+
+          <button 
+            type="submit"
+            className="w-full bg-emerald-900 text-white font-bold py-4 rounded-2xl shadow-xl hover:bg-emerald-800 active:scale-95 transition-all mt-4 flex items-center justify-center gap-2"
+          >
+            প্রবেশ করুন <ChevronRight size={20} />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 const SearchBar = ({ value, onChange }: { value: string, onChange: (v: string) => void }) => (
   <div className="sticky top-0 z-40 p-4 glass-effect shadow-sm">
     <div className="max-w-4xl mx-auto relative group">
@@ -84,7 +168,6 @@ const CategoryPills = ({ active, onSelect }: { active: string, onSelect: (id: st
   </div>
 );
 
-// Added optional key prop to resolve TypeScript error when used in map functions
 const ContactCard = ({ contact }: { contact: Contact; key?: React.Key }) => (
   <div className="bg-white p-5 m3-card border border-emerald-50 shadow-sm flex items-center justify-between group">
     <div className="flex items-center gap-4">
@@ -157,7 +240,6 @@ const PhotoGallery = () => (
           <div className="absolute inset-0 flex items-center justify-center text-emerald-300 bg-emerald-900/5 group-hover:bg-emerald-900/20 transition-all">
             <ImageIcon size={32} />
           </div>
-          {/* Mock image behavior - in real app, fetch from Firebase Storage */}
           <div className="absolute bottom-2 left-2 right-2 bg-white/90 backdrop-blur p-2 rounded-lg translate-y-full group-hover:translate-y-0 transition-transform text-[10px] font-bold text-emerald-900">
             BMSS কার্যক্রম {i}
           </div>
@@ -167,10 +249,10 @@ const PhotoGallery = () => (
   </div>
 );
 
-const Assistant = () => {
+const Assistant = ({ userName }: { userName: string }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{role: 'ai'|'user', text: string}[]>([
-    { role: 'ai', text: 'আসসালামু আলাইকুম! আমি BMSS ডিজিটাল সহকারী। ভোলাহাটের যেকোনো সাহায্য বা তথ্য জানতে আমাকে জিজ্ঞাসা করুন।' }
+    { role: 'ai', text: `আসসালামু আলাইকুম ${userName}! আমি BMSS ডিজিটাল সহকারী। ভোলাহাটের যেকোনো সাহায্য বা তথ্য জানতে আমাকে জিজ্ঞাসা করুন।` }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -188,16 +270,14 @@ const Assistant = () => {
     setLoading(true);
 
     try {
-      // Create a new GoogleGenAI instance right before making an API call
       const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
       const response = await ai.models.generateContent({
         model: 'gemini-3-flash-preview',
         contents: userText,
         config: {
-          systemInstruction: "You are a polite, helpful rural assistant for the 'Bholahat Manobseba Songothon' (BMSS). Help users find doctors, blood donors, and local services in Bholahat. Always reply in Bengali. Be compassionate and use respectful address (Apni). If an emergency is mentioned, strongly suggest calling the 999 or the direct helpline numbers provided in the app."
+          systemInstruction: `You are a polite, helpful rural assistant for the 'Bholahat Manobseba Songothon' (BMSS). Help users find doctors, blood donors, and local services in Bholahat. The user's name is ${userName}. Always reply in Bengali. Be compassionate and use respectful address (Apni). If an emergency is mentioned, strongly suggest calling the 999 or the direct helpline numbers provided in the app.`
         }
       });
-      // Correctly access response.text property
       setMessages(prev => [...prev, { role: 'ai', text: response.text || 'দুঃখিত, আমি উত্তর দিতে পারছি না।' }]);
     } catch (e) {
       setMessages(prev => [...prev, { role: 'ai', text: 'নেটওয়ার্ক সমস্যা। দয়া করে আবার চেষ্টা করুন।' }]);
@@ -256,8 +336,18 @@ const Assistant = () => {
 // --- Main Application ---
 
 const App = () => {
+  const [user, setUser] = useState<UserProfile | null>(() => {
+    const saved = localStorage.getItem('bmss_user');
+    return saved ? JSON.parse(saved) : null;
+  });
+  
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
+
+  const handleLogin = (data: UserProfile) => {
+    localStorage.setItem('bmss_user', JSON.stringify(data));
+    setUser(data);
+  };
 
   const filteredContacts = useMemo(() => {
     return HELPLINE_DATA.filter(c => {
@@ -272,18 +362,36 @@ const App = () => {
   const emergencyContacts = filteredContacts.filter(c => c.isEmergency);
   const otherContacts = filteredContacts.filter(c => !c.isEmergency);
 
+  const resetToHome = () => {
+    setActiveCategory('All');
+    setSearch('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (!user) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
+
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-20 animate-in fade-in duration-700">
       {/* Header */}
       <div className="bg-emerald-900 text-white px-4 py-12 pt-16">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight">BMSS হেল্পলাইন</h1>
-            <p className="text-emerald-300 font-medium mt-1">আর্তমানবতার সেবায় আমরা পাশে আছি</p>
+            <p className="text-emerald-300 font-medium mt-1">শুভেচ্ছা, {user.name}!</p>
           </div>
-          <div className="w-16 h-16 bg-emerald-800 rounded-3xl flex items-center justify-center shadow-lg">
-            <ShieldAlert size={32} className="text-emerald-400" />
-          </div>
+          <button 
+            onClick={() => {
+              if(confirm('লগআউট করতে চান?')) {
+                localStorage.removeItem('bmss_user');
+                setUser(null);
+              }
+            }}
+            className="w-12 h-12 bg-emerald-800 rounded-2xl flex items-center justify-center shadow-lg hover:bg-emerald-700 transition-colors"
+          >
+            <User size={24} className="text-emerald-400" />
+          </button>
         </div>
       </div>
 
@@ -331,26 +439,44 @@ const App = () => {
         <DevProfile />
       </main>
 
-      <Assistant />
+      <Assistant userName={user.name} />
 
       {/* App Bar Simulation (Mobile UI) */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-emerald-50 px-6 py-4 flex justify-between items-center md:hidden z-30">
-        <button className="text-emerald-900 flex flex-col items-center gap-1">
+        <button 
+          onClick={resetToHome}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeCategory === 'All' ? 'text-emerald-900' : 'text-emerald-400'}`}
+        >
           <Activity size={24} />
           <span className="text-[10px] font-bold">হোম</span>
         </button>
-        <button className="text-emerald-400 flex flex-col items-center gap-1" onClick={() => setActiveCategory('Blood')}>
+        <button 
+          onClick={() => setActiveCategory('Blood')}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeCategory === 'Blood' ? 'text-emerald-900' : 'text-emerald-400'}`}
+        >
           <Heart size={24} />
           <span className="text-[10px] font-bold">রক্তদান</span>
         </button>
-        <div className="w-12 h-12 -mt-10 bg-emerald-900 text-white rounded-full flex items-center justify-center shadow-xl">
+        <div 
+          onClick={resetToHome}
+          className="w-12 h-12 -mt-10 bg-emerald-900 text-white rounded-full flex items-center justify-center shadow-xl active:scale-90 transition-transform cursor-pointer"
+        >
           <Phone size={24} />
         </div>
-        <button className="text-emerald-400 flex flex-col items-center gap-1" onClick={() => setActiveCategory('Technician')}>
+        <button 
+          onClick={() => setActiveCategory('Technician')}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeCategory === 'Technician' ? 'text-emerald-900' : 'text-emerald-400'}`}
+        >
           <Zap size={24} />
           <span className="text-[10px] font-bold">সেবা</span>
         </button>
-        <button className="text-emerald-400 flex flex-col items-center gap-1">
+        <button 
+          className="text-emerald-400 flex flex-col items-center gap-1"
+          onClick={() => {
+            const el = document.querySelector('.bg-white.p-8.rounded-\\[30px\\]');
+            el?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        >
           <Info size={24} />
           <span className="text-[10px] font-bold">সম্পর্কে</span>
         </button>
