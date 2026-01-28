@@ -1,0 +1,8 @@
+{
+  "name": "BMSS হেল্পলাইন",
+  "description": "ভোলাহাট মানবসেবা সংগঠন (BMSS) এর অফিসিয়াল অনলাইন ডিরেক্টরি এবং হেল্পলাইন অ্যাপ।",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
