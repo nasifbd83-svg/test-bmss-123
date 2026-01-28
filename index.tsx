@@ -84,7 +84,8 @@ const CategoryPills = ({ active, onSelect }: { active: string, onSelect: (id: st
   </div>
 );
 
-const ContactCard = ({ contact }: { contact: Contact }) => (
+// Added optional key prop to resolve TypeScript error when used in map functions
+const ContactCard = ({ contact }: { contact: Contact; key?: React.Key }) => (
   <div className="bg-white p-5 m3-card border border-emerald-50 shadow-sm flex items-center justify-between group">
     <div className="flex items-center gap-4">
       <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${contact.isEmergency ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
